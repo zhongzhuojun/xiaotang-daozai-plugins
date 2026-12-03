@@ -1,0 +1,17 @@
+using System;
+using System.IO;
+using System.Web.Script.Serialization;
+class Fixture {
+ [STAThread] static int Main(string[] args) {
+  if(Environment.GetEnvironmentVariable("DZ_MONITOR_PIPE")!=null)return Ssh.Answer(String.Join(" ",args));
+  var a=Address.Parse(args[0]);Ssh.KnownHostsForTest=args[1];var mode=args[2];
+  try {
+   string pw=mode=="remember"?"sample!":mode=="wrong"?"bad":Vault.Read(a.Id);
+   var r=Ssh.Sample(a,pw,mode=="remember"?(Func<string,bool>)(p=>{Console.WriteLine("Fingerprint shown: "+p.Contains("SHA256:"));return p.Contains("SHA256:");}):null);
+   if(mode=="remember")Vault.Store(a.Id,pw);
+   if(mode=="wrong")return 8;
+   Console.WriteLine(new JavaScriptSerializer().Serialize(r));return 0;
+  }catch(Exception ex){Console.WriteLine(ex.Message);return mode=="wrong"&&ex is UnauthorizedAccessException?0:1;}
+  finally{if(mode=="restore")Vault.Store(a.Id,"");}
+ }
+}
